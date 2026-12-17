@@ -1,4 +1,5 @@
-import React from 'react';
+
+import React, {useCallback, useEffect, useState} from 'react';
 
 import {
   View,
@@ -7,6 +8,8 @@ import {
   Image,
   Pressable,
   StatusBar,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 
 import {StyleSheet} from 'react-native-unistyles';
@@ -16,105 +19,142 @@ import {
   fontSize,
 } from '../../hooks/responsive';
 
+import {useTranslation} from 'react-i18next';
+import useAppFonts from '../../hooks/useAppFonts';
+
 import ScreenHeader from '../../components/common/ScreenHeader';
 
-// ========================================
-// GALLERY ALBUM DATA
-// ========================================
-
-const galleryAlbums = [
-  {
-    id: '1',
-    title: 'Annual Meet',
-    cardTitle: 'Annual Meet venue',
-    coverImage:
-      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600',
-    images: [
-      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
-      'https://images.unsplash.com/photo-1604608672516-5e5e7c9c1f4d?w=800',
-      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
-      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
-    ],
-  },
-  {
-    id: '2',
-    title: 'Annual Meet Highlights',
-    cardTitle: 'Annual Meet highlights',
-    coverImage:
-      'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=600',
-    images: [
-      'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
-      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
-      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
-    ],
-  },
-  {
-    id: '3',
-    title: 'Product Launch',
-    cardTitle: 'Product launch hall',
-    coverImage:
-      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=600',
-    images: [
-      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
-      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
-      'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
-      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
-    ],
-  },
-  {
-    id: '4',
-    title: 'Design Summit',
-    cardTitle: 'Design summit auditorium',
-    coverImage:
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600',
-    images: [
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
-      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
-      'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
-    ],
-  },
-  {
-    id: '5',
-    title: 'Cultural Activities',
-    cardTitle: 'Cultural activities',
-    coverImage:
-      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=600',
-    images: [
-      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
-      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
-      'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
-    ],
-  },
-  {
-    id: '6',
-    title: 'Community Gathering',
-    cardTitle: 'Community gathering',
-    coverImage:
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600',
-    images: [
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
-      'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
-      'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
-      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
-    ],
-  },
-];
+import {getGalleries} from '../../api/services/galleryService';
 
 // ========================================
 // GALLERY SCREEN
 // ========================================
 
 const GalleryScreen = ({navigation}) => {
+  const {t} = useTranslation();
+  const fonts = useAppFonts();
+
+  // ======================================
+  // STATES
+  // ======================================
+
+  const [galleryAlbums, setGalleryAlbums] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  // ======================================
+  // FETCH GALLERY ALBUMS
+  // ======================================
+
+  const fetchGalleries = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
+    setError('');
+
+    try {
+      const response = await getGalleries();
+
+      console.log(
+        'GALLERY API RESPONSE:',
+        JSON.stringify(response, null, 2),
+      );
+
+      const albums = Array.isArray(response?.data)
+        ? response.data
+        : [];
+
+      const formattedAlbums = albums.map(item => ({
+        id: String(item.id),
+        title: item.title || '',
+        coverImage:
+          typeof item.cover_image === 'string'
+            ? item.cover_image.trim()
+            : '',
+        imageFailed: false,
+      }));
+
+      console.log(
+        'GALLERY IMAGE URL:',
+        formattedAlbums[0]?.coverImage,
+      );
+
+      setGalleryAlbums(formattedAlbums);
+    } catch (err) {
+      console.log('GALLERY API ERROR:', err);
+      console.log(
+        'GALLERY ERROR RESPONSE:',
+        err?.response?.data,
+      );
+
+      setError('Unable to load gallery. Please try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  // ======================================
+  // INITIAL API CALL
+  // ======================================
+
+  useEffect(() => {
+    fetchGalleries();
+  }, [fetchGalleries]);
+
+  // ======================================
+  // REFRESH
+  // ======================================
+
+  const handleRefresh = () => {
+    fetchGalleries(true);
+  };
+
+  // ======================================
+  // ALBUM NAVIGATION
+  // ======================================
+
   const handleAlbumPress = album => {
     navigation.navigate('GalleryAlbum', {
       album,
     });
   };
+
+  // ======================================
+  // IMAGE LOAD SUCCESS
+  // ======================================
+
+  const handleImageLoad = url => {
+    console.log('GALLERY IMAGE LOADED:', url);
+  };
+
+  // ======================================
+  // IMAGE LOAD ERROR
+  // ======================================
+
+  const handleImageError = (item, imageError) => {
+    console.log('GALLERY IMAGE FAILED:', item.coverImage);
+    console.log(
+      'GALLERY IMAGE ERROR DETAILS:',
+      imageError?.nativeEvent,
+    );
+
+    setGalleryAlbums(previous =>
+      previous.map(album =>
+        album.id === item.id
+          ? {...album, imageFailed: true}
+          : album,
+      ),
+    );
+  };
+
+  // ======================================
+  // RENDER ALBUM ITEM
+  // ======================================
 
   const renderAlbumItem = ({item}) => (
     <Pressable
@@ -122,44 +162,113 @@ const GalleryScreen = ({navigation}) => {
       onPress={() => handleAlbumPress(item)}
       android_ripple={{color: '#E8D8C8'}}>
 
-      <Image
-        source={{uri: item.coverImage}}
-        style={styles.albumImage}
-        resizeMode="cover"
-      />
+      {item.coverImage && !item.imageFailed ? (
+        <Image
+          source={{
+            uri: item.coverImage,
+          }}
+          style={styles.albumImage}
+          resizeMode="cover"
+          onLoad={() => handleImageLoad(item.coverImage)}
+          onError={event =>
+            handleImageError(item, event)
+          }
+        />
+      ) : (
+        <View style={styles.imagePlaceholder}>
+          <Text style={styles.placeholderText}>
+            No Image
+          </Text>
+        </View>
+      )}
 
       <View style={styles.albumTitleContainer}>
         <Text
-          numberOfLines={1}
-          style={styles.albumTitle}>
-          {item.cardTitle}
+          numberOfLines={2}
+          style={[
+            styles.albumTitle,
+            {fontFamily: fonts.medium},
+          ]}>
+          {item.title}
         </Text>
       </View>
 
     </Pressable>
   );
 
+  // ======================================
+  // MAIN RETURN
+  // ======================================
+
   return (
     <View style={styles.container}>
+
       <StatusBar
         backgroundColor="#61230F"
         barStyle="light-content"
       />
 
       <ScreenHeader
-        title="Gallery"
+        title={t('gallery.title')}
         navigation={navigation}
       />
 
-      <FlatList
-        data={galleryAlbums}
-        renderItem={renderAlbumItem}
-        keyExtractor={item => item.id}
-        numColumns={2}
-        showsVerticalScrollIndicator={false}
-        columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={styles.galleryContainer}
-      />
+      {/* LOADING */}
+
+      {loading ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator
+            size="large"
+            color="#61230F"
+          />
+        </View>
+      ) : error ? (
+
+        /* ERROR */
+
+        <View style={styles.centerContainer}>
+          <Text style={styles.messageText}>
+            {error}
+          </Text>
+
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => fetchGalleries()}>
+            <Text style={styles.retryText}>
+              Retry
+            </Text>
+          </Pressable>
+        </View>
+
+      ) : (
+
+        /* GALLERY ALBUMS */
+
+        <FlatList
+          data={galleryAlbums}
+          renderItem={renderAlbumItem}
+          keyExtractor={item => item.id}
+          numColumns={2}
+          showsVerticalScrollIndicator={false}
+          columnWrapperStyle={styles.columnWrapper}
+          contentContainerStyle={styles.galleryContainer}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.centerContainer}>
+              <Text style={styles.messageText}>
+                No gallery albums available.
+              </Text>
+            </View>
+          }
+        />
+
+      )}
+
     </View>
   );
 };
@@ -171,6 +280,7 @@ export default GalleryScreen;
 // ========================================
 
 const styles = StyleSheet.create(theme => ({
+
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -180,6 +290,7 @@ const styles = StyleSheet.create(theme => ({
     paddingHorizontal: moderateScale(16),
     paddingTop: moderateScale(22),
     paddingBottom: moderateScale(25),
+    flexGrow: 1,
   },
 
   columnWrapper: {
@@ -198,21 +309,874 @@ const styles = StyleSheet.create(theme => ({
   albumImage: {
     width: '100%',
     height: moderateScale(145),
+    backgroundColor: '#E8DDD0',
+  },
+
+  imagePlaceholder: {
+    width: '100%',
+    height: moderateScale(145),
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#E8DDD0',
+  },
+
+  placeholderText: {
+    color: '#61230F',
+    fontSize: fontSize(12),
   },
 
   albumTitleContainer: {
-    minHeight: moderateScale(30),
+    minHeight: moderateScale(40),
     justifyContent: 'center',
     paddingHorizontal: moderateScale(9),
     paddingVertical: moderateScale(5),
   },
 
   albumTitle: {
-    fontFamily: theme.typography.fontFamily.medium,
     fontSize: fontSize(11),
     color: '#61230F',
   },
+
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: moderateScale(20),
+  },
+
+  messageText: {
+    fontSize: fontSize(14),
+    color: theme.colors.text,
+    textAlign: 'center',
+  },
+
+  retryButton: {
+    marginTop: moderateScale(15),
+    backgroundColor: '#61230F',
+    paddingHorizontal: moderateScale(22),
+    paddingVertical: moderateScale(10),
+    borderRadius: moderateScale(6),
+  },
+
+  retryText: {
+    color: '#FFFFFF',
+    fontSize: fontSize(13),
+    fontWeight: '600',
+  },
+
 }));
+
+
+
+
+
+
+
+
+
+
+
+// import React, {useCallback, useEffect, useState} from 'react';
+
+// import {
+//   View,
+//   Text,
+//   FlatList,
+//   Image,
+//   Pressable,
+//   StatusBar,
+//   ActivityIndicator,
+//   RefreshControl,
+// } from 'react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import {
+//   moderateScale,
+//   fontSize,
+// } from '../../hooks/responsive';
+
+// import {useTranslation} from 'react-i18next';
+// import useAppFonts from '../../hooks/useAppFonts';
+
+// import ScreenHeader from '../../components/common/ScreenHeader';
+
+// import {getGalleries} from '../../api/services/galleryService';
+
+// // ========================================
+// // GALLERY SCREEN
+// // ========================================
+
+// const GalleryScreen = ({navigation}) => {
+//   const {t} = useTranslation();
+//   const fonts = useAppFonts();
+
+//   // ======================================
+//   // STATES
+//   // ======================================
+
+//   const [galleryAlbums, setGalleryAlbums] = useState([]);
+//   const [loading, setLoading] = useState(true);
+//   const [refreshing, setRefreshing] = useState(false);
+//   const [error, setError] = useState('');
+
+//   // ======================================
+//   // FETCH GALLERY ALBUMS
+//   // ======================================
+
+//   const fetchGalleries = useCallback(async (isRefresh = false) => {
+//     if (isRefresh) {
+//       setRefreshing(true);
+//     } else {
+//       setLoading(true);
+//     }
+
+//     setError('');
+
+//     try {
+//       const response = await getGalleries();
+
+//       console.log(
+//         'Gallery API Response:',
+//         JSON.stringify(response, null, 2),
+//       );
+
+//       const albums = Array.isArray(response?.data)
+//         ? response.data
+//         : [];
+
+//       const formattedAlbums = albums.map(item => ({
+//         id: String(item.id),
+//         title: item.title || '',
+//         coverImage:
+//           typeof item.cover_image === 'string'
+//             ? item.cover_image.trim()
+//             : '',
+//       }));
+
+//       console.log('Formatted Gallery Albums:', formattedAlbums);
+
+//       setGalleryAlbums(formattedAlbums);
+//     } catch (err) {
+//       console.log('Gallery API Error:', err);
+//       console.log('Gallery API Error Response:', err?.response?.data);
+
+//       setError('Unable to load gallery. Please try again.');
+//     } finally {
+//       setLoading(false);
+//       setRefreshing(false);
+//     }
+//   }, []);
+
+//   // ======================================
+//   // INITIAL API CALL
+//   // ======================================
+
+//   useEffect(() => {
+//     fetchGalleries();
+//   }, [fetchGalleries]);
+
+//   // ======================================
+//   // REFRESH
+//   // ======================================
+
+//   const handleRefresh = () => {
+//     fetchGalleries(true);
+//   };
+
+//   // ======================================
+//   // ALBUM NAVIGATION
+//   // ======================================
+
+//   const handleAlbumPress = album => {
+//     navigation.navigate('GalleryAlbum', {
+//       album,
+//     });
+//   };
+
+//   // ======================================
+//   // IMAGE ERROR HANDLER
+//   // ======================================
+
+//   const handleImageError = (item, imageError) => {
+//     console.log('Gallery Image Failed:', item.coverImage);
+//     console.log('Image Error:', imageError?.nativeEvent);
+//   };
+
+//   // ======================================
+//   // RENDER ALBUM ITEM
+//   // ======================================
+
+//   const renderAlbumItem = ({item}) => (
+//     <Pressable
+//       style={styles.albumCard}
+//       onPress={() => handleAlbumPress(item)}
+//       android_ripple={{color: '#E8D8C8'}}>
+
+//       {item.coverImage ? (
+//         <Image
+//           source={{
+//             uri: item.coverImage,
+//           }}
+//           style={styles.albumImage}
+//           resizeMode="cover"
+//           onLoad={() => {
+//             console.log('Gallery Image Loaded:', item.coverImage);
+//           }}
+//           onError={error => {
+//             handleImageError(item, error);
+//           }}
+//         />
+//       ) : (
+//         <View style={styles.imagePlaceholder}>
+//           <Text style={styles.placeholderText}>
+//             No Image
+//           </Text>
+//         </View>
+//       )}
+
+//       <View style={styles.albumTitleContainer}>
+//         <Text
+//           numberOfLines={2}
+//           style={[
+//             styles.albumTitle,
+//             {fontFamily: fonts.medium},
+//           ]}>
+//           {item.title}
+//         </Text>
+//       </View>
+
+//     </Pressable>
+//   );
+
+//   // ======================================
+//   // MAIN RETURN
+//   // ======================================
+
+//   return (
+//     <View style={styles.container}>
+
+//       <StatusBar
+//         backgroundColor="#61230F"
+//         barStyle="light-content"
+//       />
+
+//       <ScreenHeader
+//         title={t('gallery.title')}
+//         navigation={navigation}
+//       />
+
+//       {/* LOADING */}
+
+//       {loading ? (
+//         <View style={styles.centerContainer}>
+//           <ActivityIndicator
+//             size="large"
+//             color="#61230F"
+//           />
+//         </View>
+//       ) : error ? (
+
+//         /* ERROR */
+
+//         <View style={styles.centerContainer}>
+//           <Text style={styles.messageText}>
+//             {error}
+//           </Text>
+
+//           <Pressable
+//             style={styles.retryButton}
+//             onPress={() => fetchGalleries()}>
+//             <Text style={styles.retryText}>
+//               Retry
+//             </Text>
+//           </Pressable>
+//         </View>
+
+//       ) : (
+
+//         /* GALLERY ALBUMS */
+
+//         <FlatList
+//           data={galleryAlbums}
+//           renderItem={renderAlbumItem}
+//           keyExtractor={item => item.id}
+//           numColumns={2}
+//           showsVerticalScrollIndicator={false}
+//           columnWrapperStyle={styles.columnWrapper}
+//           contentContainerStyle={styles.galleryContainer}
+//           refreshControl={
+//             <RefreshControl
+//               refreshing={refreshing}
+//               onRefresh={handleRefresh}
+//             />
+//           }
+//           ListEmptyComponent={
+//             <View style={styles.centerContainer}>
+//               <Text style={styles.messageText}>
+//                 No gallery albums available.
+//               </Text>
+//             </View>
+//           }
+//         />
+
+//       )}
+
+//     </View>
+//   );
+// };
+
+// export default GalleryScreen;
+
+// // ========================================
+// // STYLES
+// // ========================================
+
+// const styles = StyleSheet.create(theme => ({
+
+//   container: {
+//     flex: 1,
+//     backgroundColor: theme.colors.background,
+//   },
+
+//   galleryContainer: {
+//     paddingHorizontal: moderateScale(16),
+//     paddingTop: moderateScale(22),
+//     paddingBottom: moderateScale(25),
+//     flexGrow: 1,
+//   },
+
+//   columnWrapper: {
+//     justifyContent: 'space-between',
+//     marginBottom: moderateScale(12),
+//   },
+
+//   albumCard: {
+//     width: '48.5%',
+//     backgroundColor: '#FFF9ED',
+//     borderWidth: 1,
+//     borderColor: '#E8DDD0',
+//     overflow: 'hidden',
+//   },
+
+//   albumImage: {
+//     width: '100%',
+//     height: moderateScale(145),
+//     backgroundColor: '#E8DDD0',
+//   },
+
+//   imagePlaceholder: {
+//     width: '100%',
+//     height: moderateScale(145),
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//     backgroundColor: '#E8DDD0',
+//   },
+
+//   placeholderText: {
+//     color: '#61230F',
+//     fontSize: fontSize(12),
+//   },
+
+//   albumTitleContainer: {
+//     minHeight: moderateScale(40),
+//     justifyContent: 'center',
+//     paddingHorizontal: moderateScale(9),
+//     paddingVertical: moderateScale(5),
+//   },
+
+//   albumTitle: {
+//     fontSize: fontSize(11),
+//     color: '#61230F',
+//   },
+
+//   centerContainer: {
+//     flex: 1,
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//     padding: moderateScale(20),
+//   },
+
+//   messageText: {
+//     fontSize: fontSize(14),
+//     color: theme.colors.text,
+//     textAlign: 'center',
+//   },
+
+//   retryButton: {
+//     marginTop: moderateScale(15),
+//     backgroundColor: '#61230F',
+//     paddingHorizontal: moderateScale(22),
+//     paddingVertical: moderateScale(10),
+//     borderRadius: moderateScale(6),
+//   },
+
+//   retryText: {
+//     color: '#FFFFFF',
+//     fontSize: fontSize(13),
+//     fontWeight: '600',
+//   },
+
+// }));
+
+
+
+
+// import React from 'react';
+
+// import {
+//   View,
+//   Text,
+//   FlatList,
+//   Image,
+//   Pressable,
+//   StatusBar,
+// } from 'react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import {
+//   moderateScale,
+//   fontSize,
+// } from '../../hooks/responsive';
+
+// import {useTranslation} from 'react-i18next';
+// import useAppFonts from '../../hooks/useAppFonts';
+
+// import ScreenHeader from '../../components/common/ScreenHeader';
+
+// // ========================================
+// // GALLERY ALBUM DATA
+// // ========================================
+
+// const galleryAlbums = [
+//   {
+//     id: '1',
+//     title: 'Annual Meet',
+//     cardTitle: 'Annual Meet venue',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1604608672516-5e5e7c9c1f4d?w=800',
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+//   {
+//     id: '2',
+//     title: 'Annual Meet Highlights',
+//     cardTitle: 'Annual Meet highlights',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+//   {
+//     id: '3',
+//     title: 'Product Launch',
+//     cardTitle: 'Product launch hall',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//     ],
+//   },
+//   {
+//     id: '4',
+//     title: 'Design Summit',
+//     cardTitle: 'Design summit auditorium',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//     ],
+//   },
+//   {
+//     id: '5',
+//     title: 'Cultural Activities',
+//     cardTitle: 'Cultural activities',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+//   {
+//     id: '6',
+//     title: 'Community Gathering',
+//     cardTitle: 'Community gathering',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+// ];
+
+// // ========================================
+// // GALLERY SCREEN
+// // ========================================
+
+// const GalleryScreen = ({navigation}) => {
+//   const {t} = useTranslation();
+//   const fonts = useAppFonts();
+
+//   const handleAlbumPress = album => {
+//     navigation.navigate('GalleryAlbum', {
+//       album,
+//     });
+//   };
+
+//   const renderAlbumItem = ({item}) => (
+//     <Pressable
+//       style={styles.albumCard}
+//       onPress={() => handleAlbumPress(item)}
+//       android_ripple={{color: '#E8D8C8'}}>
+
+//       <Image
+//         source={{uri: item.coverImage}}
+//         style={styles.albumImage}
+//         resizeMode="cover"
+//       />
+
+//       <View style={styles.albumTitleContainer}>
+//         <Text
+//           numberOfLines={1}
+//           style={[
+//             styles.albumTitle,
+//             {fontFamily: fonts.medium},
+//           ]}>
+//           {item.cardTitle}
+//         </Text>
+//       </View>
+
+//     </Pressable>
+//   );
+
+//   return (
+//     <View style={styles.container}>
+//       <StatusBar
+//         backgroundColor="#61230F"
+//         barStyle="light-content"
+//       />
+
+//       <ScreenHeader
+//         title={t('gallery.title')}
+//         navigation={navigation}
+//       />
+
+//       <FlatList
+//         data={galleryAlbums}
+//         renderItem={renderAlbumItem}
+//         keyExtractor={item => item.id}
+//         numColumns={2}
+//         showsVerticalScrollIndicator={false}
+//         columnWrapperStyle={styles.columnWrapper}
+//         contentContainerStyle={styles.galleryContainer}
+//       />
+//     </View>
+//   );
+// };
+
+// export default GalleryScreen;
+
+// // ========================================
+// // STYLES
+// // ========================================
+
+// const styles = StyleSheet.create(theme => ({
+//   container: {
+//     flex: 1,
+//     backgroundColor: theme.colors.background,
+//   },
+
+//   galleryContainer: {
+//     paddingHorizontal: moderateScale(16),
+//     paddingTop: moderateScale(22),
+//     paddingBottom: moderateScale(25),
+//   },
+
+//   columnWrapper: {
+//     justifyContent: 'space-between',
+//     marginBottom: moderateScale(12),
+//   },
+
+//   albumCard: {
+//     width: '48.5%',
+//     backgroundColor: '#FFF9ED',
+//     borderWidth: 1,
+//     borderColor: '#E8DDD0',
+//     overflow: 'hidden',
+//   },
+
+//   albumImage: {
+//     width: '100%',
+//     height: moderateScale(145),
+//   },
+
+//   albumTitleContainer: {
+//     minHeight: moderateScale(30),
+//     justifyContent: 'center',
+//     paddingHorizontal: moderateScale(9),
+//     paddingVertical: moderateScale(5),
+//   },
+
+//   albumTitle: {
+//     fontSize: fontSize(11),
+//     color: '#61230F',
+//   },
+// }));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import React from 'react';
+
+// import {
+//   View,
+//   Text,
+//   FlatList,
+//   Image,
+//   Pressable,
+//   StatusBar,
+// } from 'react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import {
+//   moderateScale,
+//   fontSize,
+// } from '../../hooks/responsive';
+
+// import ScreenHeader from '../../components/common/ScreenHeader';
+
+// // ========================================
+// // GALLERY ALBUM DATA
+// // ========================================
+
+// const galleryAlbums = [
+//   {
+//     id: '1',
+//     title: 'Annual Meet',
+//     cardTitle: 'Annual Meet venue',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1604608672516-5e5e7c9c1f4d?w=800',
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+//   {
+//     id: '2',
+//     title: 'Annual Meet Highlights',
+//     cardTitle: 'Annual Meet highlights',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+//   {
+//     id: '3',
+//     title: 'Product Launch',
+//     cardTitle: 'Product launch hall',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//     ],
+//   },
+//   {
+//     id: '4',
+//     title: 'Design Summit',
+//     cardTitle: 'Design summit auditorium',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//     ],
+//   },
+//   {
+//     id: '5',
+//     title: 'Cultural Activities',
+//     cardTitle: 'Cultural activities',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=800',
+//       'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+//   {
+//     id: '6',
+//     title: 'Community Gathering',
+//     cardTitle: 'Community gathering',
+//     coverImage:
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600',
+//     images: [
+//       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800',
+//       'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=800',
+//       'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=800',
+//       'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800',
+//     ],
+//   },
+// ];
+
+// // ========================================
+// // GALLERY SCREEN
+// // ========================================
+
+// const GalleryScreen = ({navigation}) => {
+//   const handleAlbumPress = album => {
+//     navigation.navigate('GalleryAlbum', {
+//       album,
+//     });
+//   };
+
+//   const renderAlbumItem = ({item}) => (
+//     <Pressable
+//       style={styles.albumCard}
+//       onPress={() => handleAlbumPress(item)}
+//       android_ripple={{color: '#E8D8C8'}}>
+
+//       <Image
+//         source={{uri: item.coverImage}}
+//         style={styles.albumImage}
+//         resizeMode="cover"
+//       />
+
+//       <View style={styles.albumTitleContainer}>
+//         <Text
+//           numberOfLines={1}
+//           style={styles.albumTitle}>
+//           {item.cardTitle}
+//         </Text>
+//       </View>
+
+//     </Pressable>
+//   );
+
+//   return (
+//     <View style={styles.container}>
+//       <StatusBar
+//         backgroundColor="#61230F"
+//         barStyle="light-content"
+//       />
+
+//       <ScreenHeader
+//         title="Gallery"
+//         navigation={navigation}
+//       />
+
+//       <FlatList
+//         data={galleryAlbums}
+//         renderItem={renderAlbumItem}
+//         keyExtractor={item => item.id}
+//         numColumns={2}
+//         showsVerticalScrollIndicator={false}
+//         columnWrapperStyle={styles.columnWrapper}
+//         contentContainerStyle={styles.galleryContainer}
+//       />
+//     </View>
+//   );
+// };
+
+// export default GalleryScreen;
+
+// // ========================================
+// // STYLES
+// // ========================================
+
+// const styles = StyleSheet.create(theme => ({
+//   container: {
+//     flex: 1,
+//     backgroundColor: theme.colors.background,
+//   },
+
+//   galleryContainer: {
+//     paddingHorizontal: moderateScale(16),
+//     paddingTop: moderateScale(22),
+//     paddingBottom: moderateScale(25),
+//   },
+
+//   columnWrapper: {
+//     justifyContent: 'space-between',
+//     marginBottom: moderateScale(12),
+//   },
+
+//   albumCard: {
+//     width: '48.5%',
+//     backgroundColor: '#FFF9ED',
+//     borderWidth: 1,
+//     borderColor: '#E8DDD0',
+//     overflow: 'hidden',
+//   },
+
+//   albumImage: {
+//     width: '100%',
+//     height: moderateScale(145),
+//   },
+
+//   albumTitleContainer: {
+//     minHeight: moderateScale(30),
+//     justifyContent: 'center',
+//     paddingHorizontal: moderateScale(9),
+//     paddingVertical: moderateScale(5),
+//   },
+
+//   albumTitle: {
+//     fontFamily: theme.typography.fontFamily.medium,
+//     fontSize: fontSize(11),
+//     color: '#61230F',
+//   },
+// }));
 
 
 

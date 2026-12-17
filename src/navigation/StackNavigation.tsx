@@ -15,13 +15,15 @@ import ArticlesScreen from '../screen/stackScreen/ArticlesScreen';
 import ArticleDetailsScreen from '../screen/stackScreen/ArticleDetailsScreen';
 import GalleryScreen from '../screen/stackScreen/GalleryScreen';
 import GalleryAlbumScreen from '../screen/stackScreen/GalleryAlbumScreen';
+import LanguageSettingsScreen from '../screen/settings/LanguageSettingsScreen';
+import FontTest from '../screen/FontTest';
 
 const Stack = createNativeStackNavigator();
 
 const StackNavigation = () => {
   return (
     <Stack.Navigator
-      initialRouteName="DrawerNavigation"
+    initialRouteName="DrawerNavigation"
       screenOptions={{headerShown: false}}>
 
       {/* <Stack.Screen
@@ -67,6 +69,21 @@ const StackNavigation = () => {
   <Stack.Screen
   name="GalleryAlbum"
   component={GalleryAlbumScreen}
+/>
+<Stack.Screen
+  name="LanguageSettings"
+  component={LanguageSettingsScreen}
+  options={{
+    headerShown: false,
+  }}
+/>
+
+<Stack.Screen
+  name="FontTest"
+  component={FontTest}
+  options={{
+    headerShown: false,
+  }}
 />
 
     </Stack.Navigator>

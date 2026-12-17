@@ -1,4 +1,5 @@
-import React from 'react';
+
+import React, {useCallback, useEffect, useState} from 'react';
 
 import {
   View,
@@ -6,15 +7,17 @@ import {
   Image,
   StatusBar,
   Pressable,
+  ActivityIndicator,
+  Text,
 } from 'react-native';
 
 import {StyleSheet} from 'react-native-unistyles';
 
-import {
-  moderateScale,
-} from '../../hooks/responsive';
+import {moderateScale} from '../../hooks/responsive';
 
 import ScreenHeader from '../../components/common/ScreenHeader';
+
+import {getGalleryDetails} from '../../api/services/galleryService';
 
 // ========================================
 // GALLERY ALBUM SCREEN
@@ -22,6 +25,47 @@ import ScreenHeader from '../../components/common/ScreenHeader';
 
 const GalleryAlbumScreen = ({route, navigation}) => {
   const {album} = route.params;
+
+  const [images, setImages] = useState([]);
+  const [title, setTitle] = useState(album?.title || '');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const fetchGalleryDetails = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(false);
+
+      const response = await getGalleryDetails(album.id);
+
+      if (response?.status && response?.data) {
+        const gallery = response.data;
+
+        setTitle(gallery.title || album.title || '');
+
+        const media = Array.isArray(gallery.media)
+          ? gallery.media.filter(
+              item => typeof item === 'string' && item.trim().length > 0,
+            )
+          : [];
+
+        setImages(media);
+      } else {
+        setImages([]);
+        setError(true);
+      }
+    } catch (err) {
+      console.log('Gallery Details Error:', err?.response?.data || err);
+      setError(true);
+      setImages([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [album.id, album.title]);
+
+  useEffect(() => {
+    fetchGalleryDetails();
+  }, [fetchGalleryDetails]);
 
   const renderImageItem = ({item, index}) => (
     <Pressable
@@ -32,6 +76,9 @@ const GalleryAlbumScreen = ({route, navigation}) => {
         source={{uri: item}}
         style={styles.galleryImage}
         resizeMode="cover"
+        onError={() => {
+          console.log('Gallery Image Failed:', item);
+        }}
       />
 
     </Pressable>
@@ -45,19 +92,37 @@ const GalleryAlbumScreen = ({route, navigation}) => {
       />
 
       <ScreenHeader
-        title={album.title}
+        title={title}
         navigation={navigation}
       />
 
-      <FlatList
-        data={album.images}
-        renderItem={renderImageItem}
-        keyExtractor={(item, index) => `${album.id}-${index}`}
-        numColumns={2}
-        showsVerticalScrollIndicator={false}
-        columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={styles.galleryContainer}
-      />
+      {loading ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color="#61230F" />
+        </View>
+      ) : error ? (
+        <View style={styles.centerContainer}>
+          <Text>Unable to load gallery images.</Text>
+          <Pressable onPress={fetchGalleryDetails}>
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={images}
+          renderItem={renderImageItem}
+          keyExtractor={(item, index) => `${album.id}-${index}`}
+          numColumns={2}
+          showsVerticalScrollIndicator={false}
+          columnWrapperStyle={styles.columnWrapper}
+          contentContainerStyle={styles.galleryContainer}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>
+              No images available.
+            </Text>
+          }
+        />
+      )}
     </View>
   );
 };
@@ -95,5 +160,22 @@ const styles = StyleSheet.create(theme => ({
   galleryImage: {
     width: '100%',
     height: '100%',
+  },
+
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  retryText: {
+    color: '#61230F',
+    marginTop: moderateScale(10),
+    fontWeight: '600',
+  },
+
+  emptyText: {
+    textAlign: 'center',
+    marginTop: moderateScale(30),
   },
 }));

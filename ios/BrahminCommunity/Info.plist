@@ -82,6 +82,11 @@
 		<string>Inter-Medium.ttf</string>
 		<string>Inter-Regular.ttf</string>
 		<string>Inter-SemiBold.ttf</string>
+		<string>NotoSansDevanagari-Bold.ttf</string>
+		<string>NotoSansDevanagari-Light.ttf</string>
+		<string>NotoSansDevanagari-Medium.ttf</string>
+		<string>NotoSansDevanagari-Regular.ttf</string>
+		<string>NotoSansDevanagari-SemiBold.ttf</string>
 	</array>
 </dict>
 </plist>

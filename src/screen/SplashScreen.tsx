@@ -125,6 +125,15 @@ export default SplashScreen;
 
 
 
+
+
+
+
+
+
+
+
+
 // import React from 'react';
 
 // import {
@@ -179,9 +188,6 @@ export default SplashScreen;
 //           Community
 //         </Text>
 
-      
-       
-
 //         {/* Tagline */}
 //         <Text style={styles.tagline}>
 //           Rooted in heritage. United for tomorrow.
@@ -220,7 +226,6 @@ export default SplashScreen;
 //     width: moderateScale(120),
 //     aspectRatio: 1,
 //     borderRadius: 999,
-//    // backgroundColor: theme.colors.splashLogoBackground,
 //     justifyContent: 'center',
 //     alignItems: 'center',
 //     marginBottom: spacing(0),
@@ -232,15 +237,15 @@ export default SplashScreen;
 //   },
 
 //   title: {
+//     fontFamily: theme.typography.fontFamily.bold,
 //     color: theme.colors.splashText,
 //     fontSize: fontSize(45),
-//     fontWeight: '800',
 //     textAlign: 'center',
 //     lineHeight: fontSize(60),
 //   },
 
- 
 //   tagline: {
+//     fontFamily: theme.typography.fontFamily.regular,
 //     color: theme.colors.isFocused,
 //     fontSize: fontSize(14),
 //     textAlign: 'center',
@@ -253,44 +258,3 @@ export default SplashScreen;
 
 
 
-
-
-
-
-
-
-
-// import {  Image, Text, View } from 'react-native'
-// import React from 'react'
-// import {StyleSheet} from "react-native-unistyles";
-
-
-// const SplashScreen = () => {
-//   return (
-//     <View style={styles.mainConatiner}>
-//       <Image
-//          source={require('../assets/splashScreen/CircleLines.png')}
-//          style={styles.illustration}
-//          resizeMode="contain"
-//         />
-
-    
-//     </View>
-//   )
-// }
-
-// export default SplashScreen
-
-// const styles = StyleSheet.create(theme=>({
-//     mainConatiner:{
-//         flex:1,
-//         backgroundColor:theme.colors.primary,
-//         justifyContent:'center',
-//         alignItems:'center',
-
-//     },
-//     illustration:{
-
-
-//     }
-// }))

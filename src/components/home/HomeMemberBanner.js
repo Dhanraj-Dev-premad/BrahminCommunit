@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 import {
@@ -6,6 +7,8 @@ import {
   Pressable,
 } from 'react-native';
 
+import {useTranslation} from 'react-i18next';
+
 import {StyleSheet} from 'react-native-unistyles';
 
 import {
@@ -13,12 +16,25 @@ import {
   fontSize,
 } from '../../hooks/responsive';
 
+import useAppFonts from '../../hooks/useAppFonts';
+
 const HomeMemberBanner = ({
-  title = 'Become a Member',
-  description = 'Join our community and contribute to the growth, unity and welfare of the brahmin society.',
-  buttonTitle = 'Join Our Community',
+  title,
+  description,
+  buttonTitle,
   onPress,
 }) => {
+  const fonts = useAppFonts();
+  const {t} = useTranslation();
+
+  const displayTitle = title ?? t('home.memberBanner.title');
+
+  const displayDescription =
+    description ?? t('home.memberBanner.description');
+
+  const displayButtonTitle =
+    buttonTitle ?? t('home.memberBanner.button');
+
   return (
     <View style={styles.wrapper}>
 
@@ -32,18 +48,26 @@ const HomeMemberBanner = ({
           color: '#7A321C',
         }}
         accessibilityRole="button"
-        accessibilityLabel={buttonTitle}>
+        accessibilityLabel={displayButtonTitle}>
 
         {/* LEFT CONTENT */}
 
         <View style={styles.content}>
 
-          <Text style={styles.title}>
-            {title}
+          <Text
+            style={[
+              styles.title,
+              {fontFamily: fonts.bold},
+            ]}>
+            {displayTitle}
           </Text>
 
-          <Text style={styles.description}>
-            {description}
+          <Text
+            style={[
+              styles.description,
+              {fontFamily: fonts.regular},
+            ]}>
+            {displayDescription}
           </Text>
 
         </View>
@@ -52,8 +76,12 @@ const HomeMemberBanner = ({
 
         <View style={styles.button}>
 
-          <Text style={styles.buttonText}>
-            {buttonTitle}
+          <Text
+            style={[
+              styles.buttonText,
+              {fontFamily: fonts.bold},
+            ]}>
+            {displayButtonTitle}
           </Text>
 
         </View>
@@ -66,7 +94,6 @@ const HomeMemberBanner = ({
 
 export default HomeMemberBanner;
 
-
 const styles = StyleSheet.create(theme => ({
 
   wrapper: {
@@ -76,17 +103,12 @@ const styles = StyleSheet.create(theme => ({
 
   container: {
     backgroundColor: '#5C1F08',
-
     flexDirection: 'row',
     alignItems: 'center',
-
     paddingHorizontal: moderateScale(10),
     paddingVertical: moderateScale(10),
-
     minHeight: moderateScale(110),
-
     borderRadius: 0,
-
     overflow: 'hidden',
   },
 
@@ -120,12 +142,9 @@ const styles = StyleSheet.create(theme => ({
 
   button: {
     backgroundColor: '#FFFFFF',
-
     minHeight: moderateScale(40),
     minWidth: moderateScale(100),
-
     paddingHorizontal: moderateScale(5),
-
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -138,6 +157,170 @@ const styles = StyleSheet.create(theme => ({
   },
 
 }));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import React from 'react';
+
+// import {
+//   View,
+//   Text,
+//   Pressable,
+// } from 'react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import {
+//   moderateScale,
+//   fontSize,
+// } from '../../hooks/responsive';
+
+// const HomeMemberBanner = ({
+//   title = 'Become a Member',
+//   description = 'Join our community and contribute to the growth, unity and welfare of the brahmin society.',
+//   buttonTitle = 'Join Our Community',
+//   onPress,
+// }) => {
+//   return (
+//     <View style={styles.wrapper}>
+
+//       <Pressable
+//         onPress={onPress}
+//         style={({pressed}) => [
+//           styles.container,
+//           pressed && styles.pressed,
+//         ]}
+//         android_ripple={{
+//           color: '#7A321C',
+//         }}
+//         accessibilityRole="button"
+//         accessibilityLabel={buttonTitle}>
+
+//         {/* LEFT CONTENT */}
+
+//         <View style={styles.content}>
+
+//           <Text style={styles.title}>
+//             {title}
+//           </Text>
+
+//           <Text style={styles.description}>
+//             {description}
+//           </Text>
+
+//         </View>
+
+//         {/* RIGHT BUTTON */}
+
+//         <View style={styles.button}>
+
+//           <Text style={styles.buttonText}>
+//             {buttonTitle}
+//           </Text>
+
+//         </View>
+
+//       </Pressable>
+
+//     </View>
+//   );
+// };
+
+// export default HomeMemberBanner;
+
+
+// const styles = StyleSheet.create(theme => ({
+
+//   wrapper: {
+//     marginHorizontal: moderateScale(5),
+//     marginVertical: moderateScale(10),
+//   },
+
+//   container: {
+//     backgroundColor: '#5C1F08',
+
+//     flexDirection: 'row',
+//     alignItems: 'center',
+
+//     paddingHorizontal: moderateScale(10),
+//     paddingVertical: moderateScale(10),
+
+//     minHeight: moderateScale(110),
+
+//     borderRadius: 0,
+
+//     overflow: 'hidden',
+//   },
+
+//   pressed: {
+//     opacity: 0.9,
+//   },
+
+//   // LEFT CONTENT
+
+//   content: {
+//     flex: 1,
+//     justifyContent: 'center',
+//     paddingRight: moderateScale(10),
+//   },
+
+//   title: {
+//     fontFamily: theme.typography.fontFamily.bold,
+//     fontSize: fontSize(18),
+//     color: '#FFFFFF',
+//     marginBottom: moderateScale(5),
+//   },
+
+//   description: {
+//     fontFamily: theme.typography.fontFamily.regular,
+//     fontSize: fontSize(10),
+//     lineHeight: moderateScale(19),
+//     color: '#E8D5C8',
+//   },
+
+//   // RIGHT BUTTON
+
+//   button: {
+//     backgroundColor: '#FFFFFF',
+
+//     minHeight: moderateScale(40),
+//     minWidth: moderateScale(100),
+
+//     paddingHorizontal: moderateScale(5),
+
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//   },
+
+//   buttonText: {
+//     fontFamily: theme.typography.fontFamily.bold,
+//     fontSize: fontSize(12),
+//     color: '#61230F',
+//     textAlign: 'center',
+//   },
+
+// }));
 
 
 

@@ -16,6 +16,8 @@ import {
 
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
+import {useTranslation} from 'react-i18next';
+
 import {
   Home,
   Info,
@@ -27,7 +29,12 @@ import {
   FileText,
   Phone,
   ChevronRight,
+  Languages,
 } from 'lucide-react-native';
+
+import {useLanguage} from '../context/LanguageContext';
+
+import useAppFonts from '../hooks/useAppFonts';
 
 import {StyleSheet} from 'react-native-unistyles';
 
@@ -42,7 +49,6 @@ import {
 
 const Drawer = createDrawerNavigator();
 
-// Colors
 const COLORS = {
   header: '#69270F',
   background: '#FBF6EF',
@@ -53,73 +59,82 @@ const COLORS = {
   border: '#EDE4D8',
 };
 
-// Drawer Menu Items
 const drawerItems = [
   {
-    title: 'Home',
-    icon: Home,
-    type: 'tab',
+    titleKey: 'navigation.home',
     screen: 'Home',
+    type: 'tab',
+    icon: Home,
   },
   {
-    title: 'About Us',
-    icon: Info,
-    type: 'stack',
+    titleKey: 'navigation.aboutUs',
     screen: 'AboutUs',
+    type: 'stack',
+    icon: Info,
   },
   {
-    title: 'Our Vision',
-    icon: Target,
-    type: 'stack',
+    titleKey: 'navigation.ourVision',
     screen: 'OurVision',
+    type: 'stack',
+    icon: Target,
   },
   {
-    title: 'Community Associates',
+    titleKey: 'navigation.associates',
+    screen: 'Associates',
+    type: 'tab',
     icon: Users,
-    type: 'tab',
-    screen: 'AssociatesScreen',
   },
   {
-    title: 'Announcements',
-    icon: Megaphone,
-    type: 'stack',
+    titleKey: 'navigation.announcements',
     screen: 'Announcements',
-  },
-  {
-    title: 'Events',
-    icon: CalendarDays,
     type: 'tab',
+    icon: Megaphone,
+  },
+  {
+    titleKey: 'navigation.events',
     screen: 'Events',
+    type: 'tab',
+    icon: CalendarDays,
   },
   {
-    title: 'Gallery',
-    icon: ImageIcon,
-    type: 'stack',
+    titleKey: 'navigation.gallery',
     screen: 'Gallery',
+    type: 'stack',
+    icon: ImageIcon,
   },
   {
-    title: 'Articles',
-    icon: FileText,
-    type: 'stack',
+    titleKey: 'navigation.articles',
     screen: 'Articles',
+    type: 'stack',
+    icon: FileText,
   },
   {
-    title: 'Contact Us',
-    icon: Phone,
-    type: 'stack',
+    titleKey: 'navigation.contactUs',
     screen: 'ContactUs',
+    type: 'stack',
+    icon: Phone,
+  },
+  {
+    titleKey: 'navigation.languageSettings',
+    screen: 'LanguageSettings',
+    type: 'stack',
+    icon: Languages,
   },
 ];
 
-// Custom Drawer Content
 const CustomDrawerContent = ({navigation}) => {
   const insets = useSafeAreaInsets();
 
+  const {t} = useTranslation();
+
+  const fonts = useAppFonts();
+
+  const {language} = useLanguage();
+
   const [selectedItem, setSelectedItem] = useState('Home');
 
-  // Navigation Handler
   const handleNavigation = item => {
-    setSelectedItem(item.title);
+    setSelectedItem(item.screen);
 
     if (item.type === 'tab') {
       navigation.navigate('MainTabs', {
@@ -140,7 +155,6 @@ const CustomDrawerContent = ({navigation}) => {
 
   return (
     <View style={styles.drawerContainer}>
-
       <ScrollView
         style={styles.drawerScroll}
         contentContainerStyle={styles.scrollContent}
@@ -157,14 +171,12 @@ const CustomDrawerContent = ({navigation}) => {
             },
           ]}>
 
-          {/* Header Background Pattern */}
           <Image
             source={require('../assets/images/headerImage.png')}
             style={styles.headerPattern}
             resizeMode="cover"
           />
 
-          {/* Lotus Logo */}
           <View style={styles.brandLogo}>
             <Image
               source={require('../assets/images/lotus.png')}
@@ -173,25 +185,26 @@ const CustomDrawerContent = ({navigation}) => {
             />
           </View>
 
-          {/* Brand Name */}
-          <Text style={styles.brandName}>
+          <Text
+            style={[
+              styles.brandName,
+              {fontFamily: fonts.bold},
+            ]}>
             Brahmin{' \n'}Samaj
           </Text>
-
         </View>
 
         {/* MENU WRAPPER */}
         <View style={styles.menuWrapper}>
-
           <View style={styles.menuContainer}>
-
             {drawerItems.map((item, index) => {
               const Icon = item.icon;
-              const isSelected = selectedItem === item.title;
+
+              const isSelected = selectedItem === item.screen;
 
               return (
                 <Pressable
-                  key={item.title}
+                  key={item.screen}
                   onPress={() => handleNavigation(item)}
                   style={({pressed}) => [
                     styles.menuItem,
@@ -199,9 +212,7 @@ const CustomDrawerContent = ({navigation}) => {
                     pressed && styles.pressedMenuItem,
                   ]}>
 
-                  {/* Left Side */}
                   <View style={styles.menuLeft}>
-
                     <Icon
                       size={moderateScale(18)}
                       color={COLORS.primary}
@@ -211,14 +222,14 @@ const CustomDrawerContent = ({navigation}) => {
                     <Text
                       style={[
                         styles.menuText,
+                        {fontFamily: fonts.medium},
                         isSelected && styles.selectedMenuText,
+                        isSelected && {fontFamily: fonts.bold},
                       ]}>
-                      {item.title}
+                      {t(item.titleKey)}
                     </Text>
-
                   </View>
 
-                  {/* Right Arrow */}
                   {index !== 0 && (
                     <ChevronRight
                       size={moderateScale(18)}
@@ -226,25 +237,18 @@ const CustomDrawerContent = ({navigation}) => {
                       strokeWidth={1.7}
                     />
                   )}
-
                 </Pressable>
               );
             })}
 
-            {/* Separator */}
             <View style={styles.separator} />
-
           </View>
-
         </View>
-
       </ScrollView>
-
     </View>
   );
 };
 
-// Drawer Navigator
 const DrawerNavigation = () => {
   const screenWidth = Dimensions.get('window').width;
 
@@ -255,24 +259,18 @@ const DrawerNavigation = () => {
       )}
       screenOptions={{
         headerShown: false,
-
         drawerPosition: 'left',
         drawerType: 'front',
-
         overlayColor: 'rgba(0,0,0,0.45)',
-
         swipeEdgeWidth: scale(35),
 
         drawerStyle: {
-  width: Math.min(screenWidth * 0.86, scale(380)),
-
-  backgroundColor: COLORS.header,
-
-  borderTopRightRadius: moderateScale(24),
-  borderBottomRightRadius: moderateScale(24),
-
-  overflow: 'hidden',
-},
+          width: Math.min(screenWidth * 0.86, scale(380)),
+          backgroundColor: COLORS.header,
+          borderTopRightRadius: moderateScale(24),
+          borderBottomRightRadius: moderateScale(24),
+          overflow: 'hidden',
+        },
       }}>
 
       <Drawer.Screen
@@ -284,62 +282,50 @@ const DrawerNavigation = () => {
   );
 };
 
-// Styles
-const styles = StyleSheet.create(theme => ({
+export default DrawerNavigation;
 
-  // Main Drawer
-drawerContainer: {
-  flex: 1,
-  width: '100%',
-  backgroundColor: COLORS.header,
-},
+const styles = StyleSheet.create(() => ({
+  drawerContainer: {
+    flex: 1,
+    width: '100%',
+    backgroundColor: COLORS.header,
+  },
 
-drawerScroll: {
-  flex: 1,
-  width: '100%',
-  backgroundColor: COLORS.header,
-},
+  drawerScroll: {
+    flex: 1,
+    width: '100%',
+    backgroundColor: COLORS.header,
+  },
 
-scrollContent: {
-  flexGrow: 1,
-  paddingTop: 0,
-  paddingBottom: 0,
-  backgroundColor: COLORS.header,
-},
+  scrollContent: {
+    flexGrow: 1,
+    paddingTop: 0,
+    paddingBottom: 0,
+    backgroundColor: COLORS.header,
+  },
 
-  // Header
   header: {
     width: '100%',
-
     backgroundColor: COLORS.header,
-
     flexDirection: 'row',
     alignItems: 'center',
-
     paddingHorizontal: spacing(2.5),
     gap: spacing(1.8),
-
     overflow: 'hidden',
   },
 
-  // Header Background Pattern
   headerPattern: {
     position: 'absolute',
-
     right: 0,
     top: 30,
-
     width: moderateScale(155),
     height: '100%',
-
     opacity: 0.28,
   },
 
-  // Logo
   brandLogo: {
     width: moderateScale(42),
     height: moderateScale(42),
-
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -349,96 +335,542 @@ scrollContent: {
     height: '100%',
   },
 
-  // Brand Name
   brandName: {
     color: '#FFFFFF',
-
     fontSize: fontSize(19),
-    fontWeight: '800',
-
     lineHeight: fontSize(22),
     letterSpacing: 0.3,
   },
 
-  // Menu Wrapper
-  
-menuWrapper: {
-  flex: 1,
-  width: '100%',
-  backgroundColor: COLORS.background,
+  menuWrapper: {
+    flex: 1,
+    width: '100%',
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: moderateScale(25),
+    overflow: 'hidden',
+  },
 
-  borderTopLeftRadius: moderateScale(25),
-
-  overflow: 'hidden',
-},
-
-  // Menu Container
   menuContainer: {
     flex: 1,
     width: '100%',
-
-    // backgroundColor: COLORS.background,
-
     paddingHorizontal: spacing(1.8),
     paddingTop: spacing(2.2),
   },
 
-  // Menu Item
   menuItem: {
     minHeight: moderateScale(42),
-
     paddingHorizontal: spacing(1.8),
-
     marginBottom: spacing(0.7),
-
     borderRadius: moderateScale(5),
-
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
 
-  // Selected Menu Item
   selectedMenuItem: {
     backgroundColor: COLORS.selected,
   },
 
-  // Pressed Menu Item
   pressedMenuItem: {
     opacity: 0.75,
   },
 
-  // Menu Left
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing(1.8),
   },
 
-  // Menu Text
   menuText: {
     fontSize: fontSize(15),
     color: COLORS.text,
-    fontWeight: '500',
     letterSpacing: 0.1,
   },
 
-  // Selected Text
   selectedMenuText: {
     color: COLORS.primary,
-    fontWeight: '700',
   },
 
-  // Separator
   separator: {
     height: 1,
     backgroundColor: COLORS.border,
     marginTop: spacing(1.8),
   },
-
 }));
 
-export default DrawerNavigation;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import React, {useState} from 'react';
+
+// import {
+//   View,
+//   Text,
+//   Pressable,
+//   Image,
+//   Dimensions,
+//   ScrollView,
+// } from 'react-native';
+
+// import {
+//   createDrawerNavigator,
+// } from '@react-navigation/drawer';
+
+// import {useSafeAreaInsets} from 'react-native-safe-area-context';
+
+// import {
+//   Home,
+//   Info,
+//   Target,
+//   Users,
+//   Megaphone,
+//   CalendarDays,
+//   Image as ImageIcon,
+//   FileText,
+//   Phone,
+//   ChevronRight,
+//   Languages,
+// } from 'lucide-react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import BottomTabNavigation from './BottomTabNaviagtion';
+
+// import {
+//   scale,
+//   moderateScale,
+//   fontSize,
+//   spacing,
+// } from '../hooks/responsive';
+
+// const Drawer = createDrawerNavigator();
+
+// // Colors
+// const COLORS = {
+//   header: '#69270F',
+//   background: '#FBF6EF',
+//   selected: '#F4DDBF',
+//   primary: '#71351E',
+//   text: '#39251B',
+//   arrow: '#947F70',
+//   border: '#EDE4D8',
+// };
+
+// // Drawer Menu Items
+// const drawerItems = [
+//   {
+//     title: 'Home',
+//     icon: Home,
+//     type: 'tab',
+//     screen: 'Home',
+//   },
+//   {
+//     title: 'About Us',
+//     icon: Info,
+//     type: 'stack',
+//     screen: 'AboutUs',
+//   },
+//   {
+//     title: 'Our Vision',
+//     icon: Target,
+//     type: 'stack',
+//     screen: 'OurVision',
+//   },
+//   {
+//     title: 'Community Associates',
+//     icon: Users,
+//     type: 'tab',
+//     screen: 'Associates',
+//   },
+//   {
+//     title: 'Announcements',
+//     icon: Megaphone,
+//     type: 'stack',
+//     screen: 'Announcements',
+//   },
+//   {
+//     title: 'Events',
+//     icon: CalendarDays,
+//     type: 'tab',
+//     screen: 'Events',
+//   },
+//   {
+//     title: 'Gallery',
+//     icon: ImageIcon,
+//     type: 'stack',
+//     screen: 'Gallery',
+//   },
+//   {
+//     title: 'Articles',
+//     icon: FileText,
+//     type: 'stack',
+//     screen: 'Articles',
+//   },
+//   {
+//     title: 'Contact Us',
+//     icon: Phone,
+//     type: 'stack',
+//     screen: 'ContactUs',
+//   },
+//    {
+//     title: 'Languages',
+//     icon: Languages,
+//     type: 'stack',
+//     screen: 'LanguageSettings',
+//   },
+// ];
+
+// // Custom Drawer Content
+// const CustomDrawerContent = ({navigation}) => {
+//   const insets = useSafeAreaInsets();
+
+//   const [selectedItem, setSelectedItem] = useState('Home');
+
+//   // Navigation Handler
+//   const handleNavigation = item => {
+//     setSelectedItem(item.title);
+
+//     if (item.type === 'tab') {
+//       navigation.navigate('MainTabs', {
+//         screen: item.screen,
+//       });
+//     } else {
+//       const parentNavigation = navigation.getParent();
+
+//       if (parentNavigation) {
+//         parentNavigation.navigate(item.screen);
+//       } else {
+//         navigation.navigate(item.screen);
+//       }
+//     }
+
+//     navigation.closeDrawer();
+//   };
+
+//   return (
+//     <View style={styles.drawerContainer}>
+
+//       <ScrollView
+//         style={styles.drawerScroll}
+//         contentContainerStyle={styles.scrollContent}
+//         showsVerticalScrollIndicator={false}
+//         bounces={false}>
+
+//         {/* HEADER */}
+//         <View
+//           style={[
+//             styles.header,
+//             {
+//               height: moderateScale(112) + insets.top,
+//               paddingTop: insets.top,
+//             },
+//           ]}>
+
+//           {/* Header Background Pattern */}
+//           <Image
+//             source={require('../assets/images/headerImage.png')}
+//             style={styles.headerPattern}
+//             resizeMode="cover"
+//           />
+
+//           {/* Lotus Logo */}
+//           <View style={styles.brandLogo}>
+//             <Image
+//               source={require('../assets/images/lotus.png')}
+//               style={styles.logoImage}
+//               resizeMode="contain"
+//             />
+//           </View>
+
+//           {/* Brand Name */}
+//           <Text style={styles.brandName}>
+//             Brahmin{' \n'}Samaj
+//           </Text>
+
+//         </View>
+
+//         {/* MENU WRAPPER */}
+//         <View style={styles.menuWrapper}>
+
+//           <View style={styles.menuContainer}>
+
+//             {drawerItems.map((item, index) => {
+//               const Icon = item.icon;
+//               const isSelected = selectedItem === item.title;
+
+//               return (
+//                 <Pressable
+//                   key={item.title}
+//                   onPress={() => handleNavigation(item)}
+//                   style={({pressed}) => [
+//                     styles.menuItem,
+//                     isSelected && styles.selectedMenuItem,
+//                     pressed && styles.pressedMenuItem,
+//                   ]}>
+
+//                   {/* Left Side */}
+//                   <View style={styles.menuLeft}>
+
+//                     <Icon
+//                       size={moderateScale(18)}
+//                       color={COLORS.primary}
+//                       strokeWidth={1.9}
+//                     />
+
+//                     <Text
+//                       style={[
+//                         styles.menuText,
+//                         isSelected && styles.selectedMenuText,
+//                       ]}>
+//                       {item.title}
+//                     </Text>
+
+//                   </View>
+
+//                   {/* Right Arrow */}
+//                   {index !== 0 && (
+//                     <ChevronRight
+//                       size={moderateScale(18)}
+//                       color={COLORS.arrow}
+//                       strokeWidth={1.7}
+//                     />
+//                   )}
+
+//                 </Pressable>
+//               );
+//             })}
+
+//             {/* Separator */}
+//             <View style={styles.separator} />
+
+//           </View>
+
+//         </View>
+
+//       </ScrollView>
+
+//     </View>
+//   );
+// };
+
+// // Drawer Navigator
+// const DrawerNavigation = () => {
+//   const screenWidth = Dimensions.get('window').width;
+
+//   return (
+//     <Drawer.Navigator
+//       drawerContent={props => (
+//         <CustomDrawerContent {...props} />
+//       )}
+//       screenOptions={{
+//         headerShown: false,
+
+//         drawerPosition: 'left',
+//         drawerType: 'front',
+
+//         overlayColor: 'rgba(0,0,0,0.45)',
+
+//         swipeEdgeWidth: scale(35),
+
+//         drawerStyle: {
+//   width: Math.min(screenWidth * 0.86, scale(380)),
+
+//   backgroundColor: COLORS.header,
+
+//   borderTopRightRadius: moderateScale(24),
+//   borderBottomRightRadius: moderateScale(24),
+
+//   overflow: 'hidden',
+// },
+//       }}>
+
+//       <Drawer.Screen
+//         name="MainTabs"
+//         component={BottomTabNavigation}
+//       />
+
+//     </Drawer.Navigator>
+//   );
+// };
+
+// // Styles
+// const styles = StyleSheet.create(theme => ({
+
+//   // Main Drawer
+// drawerContainer: {
+//   flex: 1,
+//   width: '100%',
+//   backgroundColor: COLORS.header,
+// },
+
+// drawerScroll: {
+//   flex: 1,
+//   width: '100%',
+//   backgroundColor: COLORS.header,
+// },
+
+// scrollContent: {
+//   flexGrow: 1,
+//   paddingTop: 0,
+//   paddingBottom: 0,
+//   backgroundColor: COLORS.header,
+// },
+
+//   // Header
+//   header: {
+//     width: '100%',
+
+//     backgroundColor: COLORS.header,
+
+//     flexDirection: 'row',
+//     alignItems: 'center',
+
+//     paddingHorizontal: spacing(2.5),
+//     gap: spacing(1.8),
+
+//     overflow: 'hidden',
+//   },
+
+//   // Header Background Pattern
+//   headerPattern: {
+//     position: 'absolute',
+
+//     right: 0,
+//     top: 30,
+
+//     width: moderateScale(155),
+//     height: '100%',
+
+//     opacity: 0.28,
+//   },
+
+//   // Logo
+//   brandLogo: {
+//     width: moderateScale(42),
+//     height: moderateScale(42),
+
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//   },
+
+//   logoImage: {
+//     width: '100%',
+//     height: '100%',
+//   },
+
+//   // Brand Name
+//   brandName: {
+//     color: '#FFFFFF',
+
+//     fontSize: fontSize(19),
+//     fontWeight: '800',
+
+//     lineHeight: fontSize(22),
+//     letterSpacing: 0.3,
+//   },
+
+//   // Menu Wrapper
+  
+// menuWrapper: {
+//   flex: 1,
+//   width: '100%',
+//   backgroundColor: COLORS.background,
+
+//   borderTopLeftRadius: moderateScale(25),
+
+//   overflow: 'hidden',
+// },
+
+//   // Menu Container
+//   menuContainer: {
+//     flex: 1,
+//     width: '100%',
+
+//     // backgroundColor: COLORS.background,
+
+//     paddingHorizontal: spacing(1.8),
+//     paddingTop: spacing(2.2),
+//   },
+
+//   // Menu Item
+//   menuItem: {
+//     minHeight: moderateScale(42),
+
+//     paddingHorizontal: spacing(1.8),
+
+//     marginBottom: spacing(0.7),
+
+//     borderRadius: moderateScale(5),
+
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     justifyContent: 'space-between',
+//   },
+
+//   // Selected Menu Item
+//   selectedMenuItem: {
+//     backgroundColor: COLORS.selected,
+//   },
+
+//   // Pressed Menu Item
+//   pressedMenuItem: {
+//     opacity: 0.75,
+//   },
+
+//   // Menu Left
+//   menuLeft: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     gap: spacing(1.8),
+//   },
+
+//   // Menu Text
+//   menuText: {
+//     fontSize: fontSize(15),
+//     color: COLORS.text,
+//     fontWeight: '500',
+//     letterSpacing: 0.1,
+//   },
+
+//   // Selected Text
+//   selectedMenuText: {
+//     color: COLORS.primary,
+//     fontWeight: '700',
+//   },
+
+//   // Separator
+//   separator: {
+//     height: 1,
+//     backgroundColor: COLORS.border,
+//     marginTop: spacing(1.8),
+//   },
+
+// }));
+
+// export default DrawerNavigation;
 
 
 

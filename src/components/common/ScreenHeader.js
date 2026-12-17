@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 import {
@@ -8,8 +9,6 @@ import {
   Image,
 } from 'react-native';
 
-import {SafeAreaView} from 'react-native-safe-area-context';
-
 import {ArrowLeft} from 'lucide-react-native';
 
 import {StyleSheet} from 'react-native-unistyles';
@@ -19,109 +18,100 @@ import {
   fontSize,
 } from '../../hooks/responsive';
 
+import useAppFonts from '../../hooks/useAppFonts';
+
 const ScreenHeader = ({
   title,
   navigation,
   onBackPress,
   showBackButton = true,
+  fallbackRoute = 'HomeScreen',
 }) => {
+  const fonts = useAppFonts();
+
   const handleBack = () => {
     if (onBackPress) {
       onBackPress();
-    } else if (navigation?.canGoBack()) {
+      return;
+    }
+
+    if (!navigation) {
+      console.log('Navigation prop is missing');
+      return;
+    }
+
+    if (navigation.canGoBack()) {
       navigation.goBack();
+      return;
+    }
+
+    // Fallback when no previous screen exists
+    if (fallbackRoute) {
+      navigation.navigate(fallbackRoute);
     }
   };
 
   return (
-
-  <>
-    <StatusBar
-      backgroundColor="#61230F"
-      barStyle="light-content"
-    />
-
-    <View style={styles.header}>
-      {/* Left side */}
-      <View style={styles.leftSection}>
-        {showBackButton && (
-          <Pressable
-            onPress={handleBack}
-            style={styles.backButton}
-            hitSlop={10}>
-            <ArrowLeft
-              size={moderateScale(25)}
-              color="#FFFFFF"
-              strokeWidth={2}
-            />
-          </Pressable>
-        )}
-      </View>
-
-      {/* Center title */}
-      <View style={styles.titleContainer}>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-      </View>
-
-      {/* Right decorative image */}
-      <Image
-        source={require('../../assets/images/headerImage.png')}
-        style={styles.headerCircleImage}
-        resizeMode="cover"
+    <>
+      <StatusBar
+        backgroundColor="#61230F"
+        barStyle="light-content"
       />
-    </View>
-  </>
-);
-  //   <SafeAreaView style={styles.safeArea} edges={['top']}>
-  //     <StatusBar
-  //       backgroundColor="#61230F"
-  //       barStyle="light-content"
-  //     />
 
-  //     <View style={styles.header}>
-  //       {/* Left side */}
-  //       <View style={styles.leftSection}>
-  //         {showBackButton && (
-  //           <Pressable
-  //             onPress={handleBack}
-  //             style={styles.backButton}
-  //             hitSlop={10}>
-  //             <ArrowLeft
-  //               size={moderateScale(25)}
-  //               color="#FFFFFF"
-  //               strokeWidth={2}
-  //             />
-  //           </Pressable>
-  //         )}
-  //       </View>
+      <View style={styles.header}>
 
-  //       {/* Center title */}
-  //       <View style={styles.titleContainer}>
-  //         <Text style={styles.title} numberOfLines={1}>
-  //           {title}
-  //         </Text>
-  //       </View>
+        {/* Left side */}
+        <View style={styles.leftSection}>
+          {showBackButton && (
+            <Pressable
+              onPress={handleBack}
+              style={styles.backButton}
+              hitSlop={12}
+              android_ripple={{
+                color: 'rgba(255,255,255,0.15)',
+                borderless: true,
+              }}>
+              <ArrowLeft
+                size={moderateScale(25)}
+                color="#FFFFFF"
+                strokeWidth={2}
+              />
+            </Pressable>
+          )}
+        </View>
 
-  //       {/* Right decorative image */}
-  //       <Image
-  //         source={require('../../assets/images/headerImage.png')}
-  //         style={styles.headerCircleImage}
-  //         resizeMode="cover"
-  //       />
-  //     </View>
-  //   </SafeAreaView>
-  // );
+        {/* Center title */}
+        <View
+          style={styles.titleContainer}
+          pointerEvents="none">
+
+          <Text
+            style={[
+              styles.title,
+              {fontFamily: fonts.bold},
+            ]}
+            numberOfLines={1}>
+            {title}
+          </Text>
+
+        </View>
+
+        {/* Right decorative image */}
+        <Image
+          source={require('../../assets/images/headerImage.png')}
+          style={styles.headerCircleImage}
+          resizeMode="cover"
+          pointerEvents="none"
+        />
+
+      </View>
+    </>
+  );
 };
 
 export default ScreenHeader;
 
 const styles = StyleSheet.create(theme => ({
-  safeArea: {
-    backgroundColor: '#61230F',
-  },
-
   header: {
     height: moderateScale(90),
     width: '100%',
@@ -134,10 +124,10 @@ const styles = StyleSheet.create(theme => ({
   },
 
   leftSection: {
-    width: moderateScale(42),
-    zIndex: 2,
+    flex: 1,
     justifyContent: 'center',
-    alignItems: 'flex-start',
+    zIndex: 10,
+    elevation: 10,
   },
 
   backButton: {
@@ -145,35 +135,373 @@ const styles = StyleSheet.create(theme => ({
     height: moderateScale(40),
     justifyContent: 'center',
     alignItems: 'center',
+    transform: [{translateY: moderateScale(12)}],
+    zIndex: 10,
+    elevation: 10,
   },
 
   titleContainer: {
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  alignItems: 'center',
-  justifyContent: 'center',
-  paddingHorizontal: moderateScale(55),
-  zIndex: 1,
-},
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: moderateScale(55),
+    zIndex: 1,
+    transform: [{translateY: moderateScale(12)}],
+  },
 
   title: {
-    fontFamily: theme.typography.fontFamily.bold,
     fontSize: fontSize(20),
     color: '#FFFFFF',
     textAlign: 'center',
   },
 
   headerCircleImage: {
-   
     position: 'absolute',
     right: moderateScale(-10),
-    bottom:moderateScale(-10),
+    bottom: moderateScale(-10),
     width: moderateScale(90),
     height: moderateScale(90),
     transform: [{rotate: '10deg'}],
   },
 }));
+
+
+
+
+
+
+
+
+
+
+// import React from 'react';
+
+// import {
+//   View,
+//   Text,
+//   Pressable,
+//   StatusBar,
+//   Image,
+// } from 'react-native';
+
+// import {ArrowLeft} from 'lucide-react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import {
+//   moderateScale,
+//   fontSize,
+// } from '../../hooks/responsive';
+
+// import useAppFonts from '../../hooks/useAppFonts';
+
+// const ScreenHeader = ({
+//   title,
+//   navigation,
+//   onBackPress,
+//   showBackButton = true,
+// }) => {
+//   const fonts = useAppFonts();
+
+//   const handleBack = () => {
+//     if (onBackPress) {
+//       onBackPress();
+//     } else if (navigation?.canGoBack()) {
+//       navigation.goBack();
+//     }
+//   };
+
+//   return (
+//     <>
+//       <StatusBar
+//         backgroundColor="#61230F"
+//         barStyle="light-content"
+//       />
+
+//       <View style={styles.header}>
+
+//         {/* Left side */}
+//         <View style={styles.leftSection}>
+//           {showBackButton && (
+//             <Pressable
+//               onPress={handleBack}
+//               style={styles.backButton}
+//               hitSlop={10}>
+//               <ArrowLeft
+//                 size={moderateScale(25)}
+//                 color="#FFFFFF"
+//                 strokeWidth={2}
+//               />
+//             </Pressable>
+//           )}
+//         </View>
+
+//         {/* Center title */}
+//         <View style={styles.titleContainer}>
+//           <Text
+//             style={[
+//               styles.title,
+//               {fontFamily: fonts.bold},
+//             ]}
+//             numberOfLines={1}>
+//             {title}
+//           </Text>
+//         </View>
+
+//         {/* Right decorative image */}
+//         <Image
+//           source={require('../../assets/images/headerImage.png')}
+//           style={styles.headerCircleImage}
+//           resizeMode="cover"
+//         />
+
+//       </View>
+//     </>
+//   );
+// };
+
+// export default ScreenHeader;
+// const styles = StyleSheet.create(theme => ({
+
+//   header: {
+//     height: moderateScale(90),
+//     width: '100%',
+//     backgroundColor: '#61230F',
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     justifyContent: 'space-between',
+//     paddingHorizontal: moderateScale(16),
+//     overflow: 'hidden',
+//   },
+
+//   leftSection: {
+//     flex: 1,
+//     justifyContent: 'center',
+//   },
+
+//  backButton: {
+//   width: moderateScale(36),
+//   height: moderateScale(40),
+//   justifyContent: 'center',
+//   alignItems: 'center',
+//   transform: [{translateY: moderateScale(12)}],
+// },
+
+// titleContainer: {
+//   position: 'absolute',
+//   left: 0,
+//   right: 0,
+//   alignItems: 'center',
+//   justifyContent: 'center',
+//   paddingHorizontal: moderateScale(55),
+//   zIndex: 1,
+//   transform: [{translateY: moderateScale(12)}],
+// },
+
+//   title: {
+//     fontSize: fontSize(20),
+//     color: '#FFFFFF',
+//     textAlign: 'center',
+//   },
+
+//   headerCircleImage: {
+//     position: 'absolute',
+//     right: moderateScale(-10),
+//     bottom: moderateScale(-10),
+//     width: moderateScale(90),
+//     height: moderateScale(90),
+//     transform: [{rotate: '10deg'}],
+//   },
+
+// }));
+
+
+
+
+
+
+
+
+
+
+// import React from 'react';
+
+// import {
+//   View,
+//   Text,
+//   Pressable,
+//   StatusBar,
+//   Image,
+// } from 'react-native';
+
+// import {SafeAreaView} from 'react-native-safe-area-context';
+
+// import {ArrowLeft} from 'lucide-react-native';
+
+// import {StyleSheet} from 'react-native-unistyles';
+
+// import {
+//   moderateScale,
+//   fontSize,
+// } from '../../hooks/responsive';
+
+// const ScreenHeader = ({
+//   title,
+//   navigation,
+//   onBackPress,
+//   showBackButton = true,
+// }) => {
+//   const handleBack = () => {
+//     if (onBackPress) {
+//       onBackPress();
+//     } else if (navigation?.canGoBack()) {
+//       navigation.goBack();
+//     }
+//   };
+
+//   return (
+
+//   <>
+//     <StatusBar
+//       backgroundColor="#61230F"
+//       barStyle="light-content"
+//     />
+
+//     <View style={styles.header}>
+//       {/* Left side */}
+//       <View style={styles.leftSection}>
+//         {showBackButton && (
+//           <Pressable
+//             onPress={handleBack}
+//             style={styles.backButton}
+//             hitSlop={10}>
+//             <ArrowLeft
+//               size={moderateScale(25)}
+//               color="#FFFFFF"
+//               strokeWidth={2}
+//             />
+//           </Pressable>
+//         )}
+//       </View>
+
+//       {/* Center title */}
+//       <View style={styles.titleContainer}>
+//         <Text style={styles.title} numberOfLines={1}>
+//           {title}
+//         </Text>
+//       </View>
+
+//       {/* Right decorative image */}
+//       <Image
+//         source={require('../../assets/images/headerImage.png')}
+//         style={styles.headerCircleImage}
+//         resizeMode="cover"
+//       />
+//     </View>
+//   </>
+// );
+//   //   <SafeAreaView style={styles.safeArea} edges={['top']}>
+//   //     <StatusBar
+//   //       backgroundColor="#61230F"
+//   //       barStyle="light-content"
+//   //     />
+
+//   //     <View style={styles.header}>
+//   //       {/* Left side */}
+//   //       <View style={styles.leftSection}>
+//   //         {showBackButton && (
+//   //           <Pressable
+//   //             onPress={handleBack}
+//   //             style={styles.backButton}
+//   //             hitSlop={10}>
+//   //             <ArrowLeft
+//   //               size={moderateScale(25)}
+//   //               color="#FFFFFF"
+//   //               strokeWidth={2}
+//   //             />
+//   //           </Pressable>
+//   //         )}
+//   //       </View>
+
+//   //       {/* Center title */}
+//   //       <View style={styles.titleContainer}>
+//   //         <Text style={styles.title} numberOfLines={1}>
+//   //           {title}
+//   //         </Text>
+//   //       </View>
+
+//   //       {/* Right decorative image */}
+//   //       <Image
+//   //         source={require('../../assets/images/headerImage.png')}
+//   //         style={styles.headerCircleImage}
+//   //         resizeMode="cover"
+//   //       />
+//   //     </View>
+//   //   </SafeAreaView>
+//   // );
+// };
+
+// export default ScreenHeader;
+
+// const styles = StyleSheet.create(theme => ({
+//   safeArea: {
+//     backgroundColor: '#61230F',
+//   },
+
+//   header: {
+//     height: moderateScale(90),
+//     width: '100%',
+//     backgroundColor: '#61230F',
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     justifyContent: 'space-between',
+//     paddingHorizontal: moderateScale(16),
+//     overflow: 'hidden',
+//   },
+
+//   leftSection: {
+//     width: moderateScale(42),
+//     zIndex: 2,
+//     justifyContent: 'center',
+//     alignItems: 'flex-start',
+//   },
+
+//   backButton: {
+//     width: moderateScale(36),
+//     height: moderateScale(40),
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//   },
+
+//   titleContainer: {
+//   position: 'absolute',
+//   left: 0,
+//   right: 0,
+//   alignItems: 'center',
+//   justifyContent: 'center',
+//   paddingHorizontal: moderateScale(55),
+//   zIndex: 1,
+// },
+
+//   title: {
+//     fontFamily: theme.typography.fontFamily.bold,
+//     fontSize: fontSize(20),
+//     color: '#FFFFFF',
+//     textAlign: 'center',
+//   },
+
+//   headerCircleImage: {
+   
+//     position: 'absolute',
+//     right: moderateScale(-10),
+//     bottom:moderateScale(-10),
+//     width: moderateScale(90),
+//     height: moderateScale(90),
+//     transform: [{rotate: '10deg'}],
+//   },
+// }));
 
 
 

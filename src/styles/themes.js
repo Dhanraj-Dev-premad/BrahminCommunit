@@ -1,12 +1,8 @@
 
+import {fonts} from './typography';
+
 const typography = {
-  fontFamily: {
-    light: 'Inter-Light',
-    regular: 'Inter-Regular',
-    medium: 'Inter-Medium',
-    semiBold: 'Inter-SemiBold',
-    bold: 'Inter-Bold',
-  },
+  fontFamily: fonts.en,
 
   fontSize: {
     xs: 12,
